@@ -4,18 +4,28 @@ Esfera holográfica 3D estilo HUD que você controla **só com as mãos**, pela 
 
 Desenvolvido por **Mr. Robot** (Pedro Reis).
 
+## Módulos
+Levante de 1 a 5 dedos e **segure por 1 segundo** para trocar:
+
+| Dedos | Módulo |
+|---|---|
+| ☝ 1 | NÚCLEO: esfera geodésica com anéis HUD |
+| ✌ 2 | PLANETA: globo de pontos, rotas e satélites |
+| 🤟 3 | DNA: dupla hélice |
+| 🖖 4 | REATOR: núcleo de energia em camadas |
+| 🖐 5 | GALÁXIA: espiral de 3 braços |
+
 ## Gestos
 | Gesto | Ação |
 |---|---|
 | 🤏 Pinça + arrastar | Gira a esfera |
 | 🤏🤏 Duas pinças, afastar/aproximar | Zoom |
-| 🖐 Mão aberta | Escaneia (a cena inclina seguindo a mão) |
-| ☝ Apontar | Mira |
+| Dedos parados no módulo atual | Escaneia (a cena inclina seguindo a mão) |
 | ✊ Punho (segurar) → abrir | Carrega energia e solta uma onda de choque |
-| ✌ Paz | Troca a cor do sistema |
+| 👍 Joinha | Troca a cor do sistema |
 
 Sem câmera: arraste para girar, use a roda do mouse ou dois dedos para o zoom e toque para a explosão.
-Teclado: `Espaço` explosão · `C` troca a cor · `R` reset.
+Teclado: `1`–`5` módulos · `Espaço` explosão · `C` troca a cor · `R` reset.
 
 ## Tecnologia
 - [Three.js](https://threejs.org) + UnrealBloom (gráficos 3D com brilho)

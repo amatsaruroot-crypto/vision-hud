@@ -59,7 +59,7 @@
   .bar{height:4px;background:var(--c-dim);margin-top:6px;overflow:hidden}
   .bar > div{height:100%;width:0;background:var(--c);box-shadow:0 0 10px var(--c);transition:width .08s linear}
 
-  #gestureBig{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(14px,2vw,20px);letter-spacing:.45em;text-shadow:0 0 14px var(--c-glow);opacity:.9;white-space:nowrap}
+  #gestureBig{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(14px,2vw,20px);letter-spacing:.45em;text-shadow:0 0 14px var(--c-glow);opacity:.9;white-space:nowrap}
   #gestureBig::before{content:"[ ";opacity:.5}#gestureBig::after{content:" ]";opacity:.5}
 
   /* prévia da câmera */
@@ -104,7 +104,26 @@
   /* flash da onda de choque */
   #flash{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at center,var(--c-glow),transparent 60%);opacity:0}
 
+  /* dock de módulos */
+  #dock{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+  #dock button{width:76px;padding:7px 4px 6px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;color:var(--c);background:rgba(0,10,18,.55);border:1px solid var(--c-dim);cursor:pointer;transition:all .2s;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,8px 100%,0 calc(100% - 8px))}
+  #dock button b{display:block;font-family:var(--disp);font-size:15px;margin-bottom:2px;color:#fff}
+  #dock button.on{background:var(--c);color:#001018;box-shadow:0 0 18px var(--c-glow)}
+  #dock button.on b{color:#001018}
+  #dock button:hover{border-color:var(--c)}
+  #modBanner{position:absolute;top:42%;left:50%;transform:translate(-50%,-50%) scale(.9);font-family:var(--disp);font-weight:900;font-size:clamp(28px,6vw,64px);letter-spacing:.4em;padding-left:.4em;color:#fff;text-shadow:0 0 24px var(--c),0 0 4px var(--c);opacity:0;transition:opacity .35s,transform .35s;white-space:nowrap}
+  #modBanner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #modBanner small{display:block;text-align:center;font-family:var(--mono);font-size:12px;letter-spacing:.4em;font-weight:400;opacity:.8;margin-top:6px}
+  /* anel de seleção (segurar dedos) */
+  #hold{position:fixed;left:0;top:0;width:104px;height:104px;margin:-52px 0 0 -52px;border-radius:50%;z-index:7;pointer-events:none;opacity:0;transition:opacity .15s;--p:0;background:conic-gradient(var(--c) calc(var(--p) * 360deg),rgba(255,255,255,.1) 0);-webkit-mask:radial-gradient(circle,transparent 44px,#000 45px);mask:radial-gradient(circle,transparent 44px,#000 45px);filter:drop-shadow(0 0 8px var(--c))}
+  #hold.on,#holdLbl.on{opacity:1}
+  #holdLbl{position:fixed;left:0;top:0;z-index:7;pointer-events:none;opacity:0;transition:opacity .15s;font-family:var(--disp);font-size:13px;letter-spacing:.25em;color:#fff;text-shadow:0 0 10px var(--c);white-space:nowrap;transform:translate(-50%,64px)}
+  #holdLbl b{display:block;text-align:center;font-size:28px;margin-bottom:-4px}
+
   @media (max-width:760px){
+    #dock{bottom:auto;top:52px;gap:4px}
+    #dock button{width:58px;font-size:8px;padding:5px 2px}
+    #dock button b{font-size:12px}
     #status{top:84px;left:12px;min-width:0;font-size:10px;padding:8px 10px}
     #guide{display:none}
     #camWrap{width:120px;left:12px;bottom:12px}
@@ -144,6 +163,8 @@
     <h4>// TELEMETRIA</h4>
     <div class="row">SISTEMA <b id="sSys">AGUARDANDO</b></div>
     <div class="row">MODO <b id="sMode">—</b></div>
+    <div class="row">MÓDULO <b id="sMod">NÚCLEO</b></div>
+    <div class="row">HORA <b id="sTime">--:--:--</b></div>
     <div class="row">MÃOS <b id="sHands">0</b></div>
     <div class="row">ESCALA <b id="sScale">1.00x</b></div>
     <div class="row">ROTAÇÃO <b id="sRot">0°</b></div>
@@ -154,15 +175,23 @@
 
   <div class="panel" id="guide">
     <h4>// COMANDOS</h4>
+    <div class="g" data-g="MODULE"><i>☝</i> 1–5 DEDOS (SEGURE) · MÓDULO</div>
     <div class="g" data-g="GRAB"><i>🤏</i> PINÇA + ARRASTAR · GIRAR</div>
-    <div class="g" data-g="ZOOM"><i>🤏🤏</i> DUAS PINÇAS · ZOOM</div>
-    <div class="g" data-g="SCAN"><i>🖐</i> MÃO ABERTA · ESCANEAR</div>
+    <div class="g" data-g="ZOOM"><i>🤏</i> DUAS PINÇAS · ZOOM</div>
     <div class="g" data-g="CHARGE"><i>✊</i> PUNHO · CARREGAR / SOLTAR</div>
-    <div class="g" data-g="THEME"><i>✌</i> PAZ · TROCAR COR</div>
-    <div class="g" data-g="POINT"><i>☝</i> APONTAR · MIRA</div>
+    <div class="g" data-g="THEME"><i>👍</i> JOINHA · TROCAR COR</div>
+    <div class="g" data-g="SCAN"><i>🖐</i> DEDOS PARADOS · ESCANEAR</div>
   </div>
 
   <div id="gestureBig">STANDBY</div>
+  <div id="modBanner">NÚCLEO<small>MÓDULO 1</small></div>
+  <div id="dock">
+    <button data-m="0" class="on"><b>1</b>NÚCLEO</button>
+    <button data-m="1"><b>2</b>PLANETA</button>
+    <button data-m="2"><b>3</b>DNA</button>
+    <button data-m="3"><b>4</b>REATOR</button>
+    <button data-m="4"><b>5</b>GALÁXIA</button>
+  </div>
 
   <div id="camWrap"><canvas id="preview" width="320" height="240"></canvas><div class="lbl">CAM · TRACKING</div><div class="rec"></div></div>
 
@@ -177,16 +206,18 @@
 
 <div class="reticle" id="ret0"></div>
 <div class="reticle" id="ret1"></div>
+<div id="hold"></div><div id="holdLbl"></div>
 
 <div id="intro">
   <div class="card">
     <h1>VISION</h1>
     <p>Controle uma esfera holográfica 3D só com as mãos. A câmera é processada <b>100% no seu aparelho</b>, e nenhuma imagem sai daqui.</p>
     <ul>
-      <li>🤏 Pinça + arrastar → girar</li>
-      <li>🤏🤏 Duas pinças → zoom (afaste/aproxime)</li>
+      <li>☝ Levante 1 a 5 dedos e segure → troca de módulo</li>
+      <li>&nbsp;&nbsp;&nbsp;1 Núcleo · 2 Planeta · 3 DNA · 4 Reator · 5 Galáxia</li>
+      <li>🤏 Pinça + arrastar → girar · duas pinças → zoom</li>
       <li>✊ Punho → carregar energia · abra → explosão</li>
-      <li>✌ Paz → trocar a cor do sistema</li>
+      <li>👍 Joinha → trocar a cor do sistema</li>
     </ul>
     <button class="cta" id="btnStart">ATIVAR CÂMERA</button>
     <button class="alt" id="btnMouse">MODO MOUSE / TOQUE</button>
@@ -336,6 +367,131 @@ for (let i=0;i<6;i++){
   vision.add(s); orbiters.push(s);
 }
 
+/* ================= MÓDULOS ================= */
+const modNucleo = new THREE.Group();
+while (vision.children.length) modNucleo.add(vision.children[0]);
+vision.add(modNucleo);
+
+function pointsMat(size=0.04, op=0.9){
+  const m = new THREE.PointsMaterial({ map:dotTex, color:THEMES[0].hex, size, sizeAttenuation:true, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false });
+  themed.push(m); return m;
+}
+function glowSprite(scale, op){
+  const m = new THREE.SpriteMaterial({ map:glowTex, color:THEMES[0].hex, transparent:true, opacity:op, blending:THREE.AdditiveBlending, depthWrite:false });
+  themed.push(m); const s = new THREE.Sprite(m); s.scale.set(scale, scale, 1); return s;
+}
+
+// 2 · PLANETA: globo de pontos, rotas e satélites
+const modPlaneta = new THREE.Group();
+const satellites = [];
+{
+  const N = innerWidth < 760 ? 1400 : 2400, R = 1.5, ga = Math.PI*(3-Math.sqrt(5)), pos = new Float32Array(N*3);
+  for (let i=0;i<N;i++){
+    const y = 1 - (i/(N-1))*2, r = Math.sqrt(1-y*y), th = ga*i;
+    pos[i*3] = Math.cos(th)*r*R; pos[i*3+1] = y*R; pos[i*3+2] = Math.sin(th)*r*R;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  modPlaneta.add(new THREE.Points(g, pointsMat(0.03, 0.75)));
+  modPlaneta.add(new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.46, 3)), mat.line(0.07)));
+  const arcMat = mat.line(0.75);
+  const rp = () => { const u = Math.random()*2-1, t = Math.random()*Math.PI*2, k = Math.sqrt(1-u*u); return new THREE.Vector3(k*Math.cos(t), u, k*Math.sin(t)).multiplyScalar(R); };
+  const cityMat = pointsMat(0.11, 1), cities = [];
+  for (let i=0;i<16;i++){
+    const a = rp(), b = rp(), mid = a.clone().add(b).multiplyScalar(0.5);
+    mid.setLength(R + a.distanceTo(b)*0.42);
+    modPlaneta.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(48)), arcMat));
+    cities.push(a, b);
+  }
+  modPlaneta.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints(cities), cityMat));
+  const atm = ring(1.85, mat.dash(0.55, 0.06, 0.05)); atm.rotation.x = Math.PI/2.2; modPlaneta.add(atm);
+  for (let i=0;i<3;i++){
+    const orbit = new THREE.Group(); orbit.rotation.set(0.4 + i*0.9, i*1.3, 0);
+    const r = 2.0 + i*0.28;
+    orbit.add(ring(r, mat.line(0.22)));
+    const sat = new THREE.Sprite(orbMat); sat.scale.set(0.15, 0.15, 1);
+    sat.userData = { r, sp: 0.9 - i*0.22, ph: i*2 };
+    orbit.add(sat); satellites.push(sat); modPlaneta.add(orbit);
+  }
+}
+
+// 3 · DNA: dupla hélice
+const modDNA = new THREE.Group();
+{
+  const pairs = 46, A = [], B = [], rungs = [];
+  for (let i=0;i<pairs;i++){
+    const y = (i/(pairs-1) - 0.5)*4.2, a = i*0.42;
+    const pa = new THREE.Vector3(Math.cos(a)*0.85, y, Math.sin(a)*0.85);
+    const pb = new THREE.Vector3(Math.cos(a+Math.PI)*0.85, y, Math.sin(a+Math.PI)*0.85);
+    A.push(pa); B.push(pb); rungs.push(pa, pb);
+  }
+  const sm = mat.line(0.9);
+  modDNA.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3(A).getPoints(320)), sm));
+  modDNA.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(new THREE.CatmullRomCurve3(B).getPoints(320)), sm));
+  modDNA.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(rungs), mat.line(0.3)));
+  modDNA.add(new THREE.Points(new THREE.BufferGeometry().setFromPoints([...A, ...B]), pointsMat(0.13, 1)));
+  [2.25, -2.25].forEach(y => {
+    const f = ring(1.3, mat.dash(0.5, 0.08, 0.06)); f.rotation.x = Math.PI/2; f.position.y = y; modDNA.add(f);
+    const tk = ticks(1.35, 60, 0.06, mat.line(0.4)); tk.rotation.x = Math.PI/2; tk.position.y = y; modDNA.add(tk);
+  });
+}
+modDNA.rotation.z = 0.35;
+
+// 4 · REATOR: núcleo de energia em camadas
+const modReator = new THREE.Group();
+const reatorLayers = [];
+{
+  const L = (obj, sp) => { const g = new THREE.Group(); g.add(obj); g.userData.sp = sp; modReator.add(g); reatorLayers.push(g); };
+  L(ring(0.35, mat.line(1)), 0);
+  L(ring(0.52, mat.dash(1, 0.05, 0.04)), 1.4);
+  L(ring(0.64, mat.line(0.9), 3), 0.7);              // triângulo
+  const seg = new THREE.Group(), sm = mat.line(0.95);
+  for (let i=0;i<10;i++){
+    const a0 = i/10*Math.PI*2 + 0.06, a1 = (i+1)/10*Math.PI*2 - 0.06, r0 = 0.75, r1 = 1.25;
+    const P = (a, r) => new THREE.Vector3(Math.cos(a)*r, Math.sin(a)*r, 0);
+    seg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([P(a0,r0), P(a0,r1), P(a1,r1), P(a1,r0), P(a0,r0)]), sm));
+  }
+  L(seg, -0.3);
+  L(ring(1.35, mat.line(0.8)), 0);
+  L(ticks(1.42, 90, 0.07, mat.line(0.7), 9, 0.18), 0.25);
+  L(ring(1.75, mat.dash(0.7, 0.2, 0.12)), -0.5);
+  const arcs = new THREE.Group(), am = mat.line(1);
+  for (let i=0;i<4;i++) arcs.add(ring(2.0, am, 32, Math.PI*0.3, i*Math.PI/2));
+  L(arcs, 0.8);
+  L(ticks(2.15, 180, 0.04, mat.line(0.4)), -0.12);
+  modReator.userData.glow = glowSprite(1.3, 0.55);
+  modReator.add(modReator.userData.glow);
+}
+
+// 5 · GALÁXIA: espiral de 3 braços
+const modGalaxia = new THREE.Group();
+{
+  const N = innerWidth < 760 ? 3000 : 6500, pos = new Float32Array(N*3);
+  for (let i=0;i<N;i++){
+    const arm = i % 3, r = Math.pow(Math.random(), 0.6)*2.7;
+    const a = arm*Math.PI*2/3 + r*1.9 + (Math.random()-0.5)*0.45/(r+0.3);
+    pos[i*3]   = Math.cos(a)*r + (Math.random()-0.5)*0.12;
+    pos[i*3+1] = (Math.random()-0.5)*0.28*(1.1 - r/2.7);
+    pos[i*3+2] = Math.sin(a)*r + (Math.random()-0.5)*0.12;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  modGalaxia.add(new THREE.Points(g, pointsMat(0.032, 0.85)));
+  modGalaxia.add(glowSprite(1.2, 0.5));
+  const rr = ring(3.0, mat.dash(0.3, 0.1, 0.1)); rr.rotation.x = Math.PI/2; modGalaxia.add(rr);
+}
+modGalaxia.rotation.x = 0.9;
+
+const MODULES = [
+  { name:'NÚCLEO',  obj:modNucleo },
+  { name:'PLANETA', obj:modPlaneta },
+  { name:'DNA',     obj:modDNA },
+  { name:'REATOR',  obj:modReator },
+  { name:'GALÁXIA', obj:modGalaxia },
+];
+MODULES.forEach((m, i) => {
+  m.vis = i === 0 ? 1 : 0;
+  if (i) { vision.add(m.obj); m.obj.scale.setScalar(0.0001); m.obj.visible = false; }
+});
+
 // campo de partículas (fora do grupo, gira devagar)
 const PCOUNT = innerWidth < 760 ? 900 : 1800;
 const pGeo = new THREE.BufferGeometry();
@@ -375,7 +531,24 @@ const state = {
   hands: 0,
   sound: true,
   camOn: false,
+  module: 0,
 };
+
+let bannerTimer = null;
+function setModule(i){
+  i = clamp(i, 0, MODULES.length - 1);
+  if (i === state.module) return;
+  state.module = i;
+  vision.rotation.set(0, 0, 0); state.rotVel.set(0, 0);
+  spawnShock(0.25);
+  state.spinBoost = 2.5;
+  beep(500,0.06,'triangle'); setTimeout(()=>beep(800,0.06,'triangle'),70); setTimeout(()=>beep(1200,0.1,'triangle'),140);
+  document.querySelectorAll('#dock button').forEach(b => b.classList.toggle('on', +b.dataset.m === i));
+  const bn = $('modBanner');
+  bn.innerHTML = `${MODULES[i].name}<small>MÓDULO ${i+1}</small>`;
+  bn.classList.add('show');
+  clearTimeout(bannerTimer); bannerTimer = setTimeout(() => bn.classList.remove('show'), 1300);
+}
 
 function setTheme(i){
   state.theme = (i + THEMES.length) % THEMES.length;
@@ -438,6 +611,8 @@ function resetView(){
 let landmarker = null, video = null, lastVideoTime = -1;
 const pinchState = [false, false];
 let zoomStart = null, zoomBase = 1, lastGrab = null, lastThemeAt = 0;
+let holdCount = 0, holdTime = 0, holdLock = 0, holdHand = null;
+const HOLD_SECS = 0.85;
 
 async function startCamera(){
   const msg = $('introMsg'), btn = $('btnStart');
@@ -492,12 +667,18 @@ function analyzeHand(lm, idx){
   // histerese: entra < 0.32, sai > 0.45 (evita "piscar")
   pinchState[idx] = pinchState[idx] ? pinchD < 0.45 : pinchD < 0.32;
   const pinch = pinchState[idx];
-  const fist = !index && !middle && !ring && !pinky && !pinch;
-  const victory = index && middle && !ring && !pinky && !pinch;
-  const point = index && !middle && !ring && !pinky && !pinch;
-  const open = index && middle && ring && pinky && !pinch;
+  const thumb = d(P(4), P(5)) / size > 0.62;
+  const thumbsUp = thumb && !index && !middle && !ring && !pinky && !pinch && P(4).y < P(3).y && P(4).y < P(5).y;
+  const fist = !index && !middle && !ring && !pinky && !pinch && !thumbsUp;
+  let fingers = 0;                                   // 1..5 dedos levantados
+  if (!pinch){
+    if (index && !middle && !ring && !pinky) fingers = 1;
+    else if (index && middle && !ring && !pinky) fingers = 2;
+    else if (index && middle && ring && !pinky) fingers = 3;
+    else if (index && middle && ring && pinky) fingers = thumb ? 5 : 4;
+  }
   const t4 = P(4), t8 = P(8);
-  return { pinch, fist, victory, point, open, pinchPt:{ x:(t4.x+t8.x)/2, y:(t4.y+t8.y)/2 }, palm:P(9), tip:t8 };
+  return { pinch, fist, thumbsUp, fingers, pinchPt:{ x:(t4.x+t8.x)/2, y:(t4.y+t8.y)/2 }, palm:P(9), tip:t8 };
 }
 
 function processHands(result, dt){
@@ -516,6 +697,7 @@ function processHands(result, dt){
   });
 
   let g = hands.length ? 'MÃO DETECTADA' : 'STANDBY';
+  let holdActive = false;
 
   // 1) duas pinças → zoom
   if (hands.length === 2 && hands[0].pinch && hands[1].pinch){
@@ -540,18 +722,41 @@ function processHands(result, dt){
         lastGrab = { ...h.pinchPt };
       } else {
         lastGrab = null;
-        if (h.fist){ g = 'CHARGE'; }
-        else if (h.victory){
+        if (h.thumbsUp){
           g = 'THEME';
           const now = performance.now();
           if (now - lastThemeAt > 1300){ lastThemeAt = now; setTheme(state.theme + 1); beep(700,0.07,'triangle'); setTimeout(()=>beep(1050,0.09,'triangle'),80); }
         }
-        else if (h.point){ g = 'POINT'; state.targetTilt.set((h.tip.y-0.5)*0.9, (h.tip.x-0.5)*1.2); }
-        else if (h.open){ g = 'SCAN'; state.targetTilt.set((h.palm.y-0.5)*0.9, (h.palm.x-0.5)*1.2); }
+        else if (h.fist){ g = 'CHARGE'; }
+        else if (h.fingers){
+          holdActive = true; holdHand = h;
+          if (h.fingers !== holdCount){ holdCount = h.fingers; holdTime = 0; }
+          else holdTime += dt;
+          if (holdLock !== h.fingers && (h.fingers - 1) !== state.module){
+            g = 'MODULE';
+            if (holdTime >= HOLD_SECS){ setModule(h.fingers - 1); holdLock = h.fingers; }
+          } else {
+            g = 'SCAN';
+            const p = h.fingers === 1 ? h.tip : h.palm;
+            state.targetTilt.set((p.y-0.5)*0.9, (p.x-0.5)*1.2);
+          }
+        }
       }
     } else lastGrab = null;
   }
   if (g !== 'SCAN' && g !== 'POINT') state.targetTilt.multiplyScalar(0.96);
+  if (!holdActive){ holdCount = 0; holdTime = 0; holdLock = 0; }
+
+  // anel de seleção de módulo
+  const hr = $('hold'), hl = $('holdLbl');
+  if (g === 'MODULE' && holdHand){
+    const x = holdHand.palm.x*innerWidth, y = holdHand.palm.y*innerHeight;
+    hr.style.left = x + 'px'; hr.style.top = y + 'px';
+    hr.style.setProperty('--p', Math.min(1, holdTime/HOLD_SECS).toFixed(3));
+    hl.style.left = x + 'px'; hl.style.top = y + 'px';
+    hl.innerHTML = `<b>${holdCount}</b>${MODULES[holdCount-1].name}`;
+    hr.classList.add('on'); hl.classList.add('on');
+  } else { hr.classList.remove('on'); hl.classList.remove('on'); }
 
   // punho: carrega; abriu → explode
   if (g === 'CHARGE'){
@@ -565,7 +770,7 @@ function processHands(result, dt){
   setGesture(g);
 }
 
-const GESTURE_LABEL = { GRAB:'GIRANDO', ZOOM:'ZOOM', SCAN:'ESCANEANDO', CHARGE:'CARREGANDO ENERGIA', THEME:'TROCANDO COR', POINT:'MIRA ATIVA', STANDBY:'STANDBY', 'MÃO DETECTADA':'MÃO DETECTADA', MOUSE:'MODO MOUSE' };
+const GESTURE_LABEL = { MODULE:'SELECIONANDO MÓDULO', GRAB:'GIRANDO', ZOOM:'ZOOM', SCAN:'ESCANEANDO', CHARGE:'CARREGANDO ENERGIA', THEME:'TROCANDO COR', POINT:'MIRA ATIVA', STANDBY:'STANDBY', 'MÃO DETECTADA':'MÃO DETECTADA', MOUSE:'MODO MOUSE' };
 function setGesture(g){
   if (g === state.gesture) return;
   state.gesture = g;
@@ -625,6 +830,7 @@ addEventListener('keydown', e => {
   if (e.key === ' ') burst(0.8);
   if (e.key.toLowerCase() === 'c') setTheme(state.theme + 1);
   if (e.key.toLowerCase() === 'r') resetView();
+  if (e.key >= '1' && e.key <= '5') setModule(+e.key - 1);
 });
 
 /* ================= BOTÕES ================= */
@@ -636,6 +842,7 @@ $('btnCam').onclick = () => {
   else { $('intro').classList.remove('hide'); $('btnCam').textContent = 'CÂMERA: ON'; }
 };
 $('btnReset').onclick = resetView;
+document.querySelectorAll('#dock button').forEach(b => b.onclick = () => setModule(+b.dataset.m));
 
 /* ================= LOOP ================= */
 const clock = new THREE.Clock();
@@ -656,7 +863,9 @@ function loop(){
   // inércia da rotação + giro automático
   const grabbing = state.gesture === 'GRAB';
   if (!grabbing && !drag){
-    vision.rotation.y += (state.rotVel.x + 0.12) * dt;
+    const autoSpin = state.module <= 2 ? 0.12 : 0;   // reator e galáxia ficam de frente
+    vision.rotation.y += (state.rotVel.x + autoSpin) * dt;
+    if (!autoSpin){ vision.rotation.y *= Math.exp(-0.6*dt); vision.rotation.x *= Math.exp(-0.6*dt); }
     vision.rotation.x += state.rotVel.y * dt;
     state.rotVel.multiplyScalar(Math.exp(-2.5*dt));
   }
@@ -680,6 +889,23 @@ function loop(){
   cube.rotation.x += 0.8*dt*boost; cube.rotation.y += 1.1*dt*boost;
   cubeEdges.rotation.x -= 0.5*dt*boost; cubeEdges.rotation.y -= 0.7*dt*boost;
   globe.rotation.y += 0.1*dt*boost;
+
+  // transição entre módulos
+  MODULES.forEach((m, i) => {
+    m.vis = lerp(m.vis, i === state.module ? 1 : 0, 1 - Math.exp(-6*dt));
+    m.obj.visible = m.vis > 0.01;
+    m.obj.scale.setScalar(Math.max(m.vis, 0.0001));
+  });
+  if (modPlaneta.visible){
+    modPlaneta.rotation.y += 0.18*dt*boost;
+    satellites.forEach(s => { const u = s.userData, a = t*u.sp*boost*0.7 + u.ph; s.position.set(Math.cos(a)*u.r, Math.sin(a)*u.r, 0); });
+  }
+  if (modDNA.visible) modDNA.rotation.y += 0.55*dt*boost;
+  if (modReator.visible){
+    reatorLayers.forEach(l => { l.rotation.z += l.userData.sp*dt*boost; });
+    modReator.userData.glow.scale.setScalar(1.25 + Math.sin(t*4)*0.1 + state.charge*1.5);
+  }
+  if (modGalaxia.visible) modGalaxia.rotation.y += 0.1*dt*boost;
   orbiters.forEach(o => {
     const u = o.userData, a = t*u.speed*boost*0.6 + u.phase;
     o.position.set(Math.cos(a)*u.r, Math.sin(a)*u.r*Math.cos(u.tilt), Math.sin(a)*u.r*Math.sin(u.tilt));
@@ -718,6 +944,8 @@ function loop(){
   fpsAcc += dt; fpsFrames++;
   if (fpsAcc >= 0.5){
     $('sFps').textContent = Math.round(fpsFrames/fpsAcc);
+    $('sTime').textContent = new Date().toLocaleTimeString('pt-BR');
+    $('sMod').textContent = MODULES[state.module].name;
     fpsAcc = 0; fpsFrames = 0;
   }
   $('sMode').textContent = state.mode;
