@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>VISION · Interface por Gestos · Mr. Robot</title>
+<meta name="description" content="VISION — esfera holográfica 3D controlada por gestos das mãos pela câmera. Desenvolvido por Mr. Robot." />
+<meta name="author" content="Mr. Robot" />
+<meta name="theme-color" content="#02060d" />
+<meta property="og:title" content="VISION · Interface por Gestos" />
+<meta property="og:description" content="Controle uma esfera holográfica 3D só com as mãos, pela câmera. Por Mr. Robot." />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='none' stroke='%2322d3ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%2322d3ff' stroke-width='3' stroke-dasharray='6 4'/%3E%3Crect x='27' y='27' width='10' height='10' fill='%2322d3ff'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --c:#22d3ff;           /* cor do tema (muda com o gesto ✌) */
+    --c-dim:rgba(34,211,255,.25);
+    --c-glow:rgba(34,211,255,.55);
+    --bg:#02060d;
+    --mono:'Share Tech Mono', ui-monospace, monospace;
+    --disp:'Orbitron', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--c);font-family:var(--mono);-webkit-tap-highlight-color:transparent;user-select:none}
+  #scene{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
+
+  /* fundo: vinheta + scanlines */
+  .fx{position:fixed;inset:0;pointer-events:none;z-index:2}
+  .fx.vignette{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.75) 100%)}
+  .fx.scan{background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+  .fx.grid{background-image:linear-gradient(var(--c-dim) 1px,transparent 1px),linear-gradient(90deg,var(--c-dim) 1px,transparent 1px);background-size:80px 80px;opacity:.08;mask-image:radial-gradient(ellipse at center,#000 30%,transparent 75%)}
+
+  /* HUD */
+  .hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+  .corner{position:absolute;width:46px;height:46px;border:2px solid var(--c);opacity:.8;filter:drop-shadow(0 0 6px var(--c-glow))}
+  .corner.tl{top:16px;left:16px;border-right:none;border-bottom:none}
+  .corner.tr{top:16px;right:16px;border-left:none;border-bottom:none}
+  .corner.bl{bottom:16px;left:16px;border-right:none;border-top:none}
+  .corner.br{bottom:16px;right:16px;border-left:none;border-top:none}
+
+  .title{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;font-family:var(--disp);font-weight:900;letter-spacing:.5em;font-size:clamp(16px,2.4vw,26px);text-shadow:0 0 12px var(--c-glow);white-space:nowrap}
+  .title::before,.title::after{content:"";width:clamp(30px,8vw,110px);height:2px;background:linear-gradient(90deg,transparent,var(--c))}
+  .title::after{transform:scaleX(-1)}
+  .title span{padding-left:.5em}
+  .subtitle{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.35em;opacity:.6;white-space:nowrap}
+
+  .panel{position:absolute;font-size:12px;letter-spacing:.12em;line-height:1.9;padding:12px 14px;border:1px solid var(--c-dim);background:linear-gradient(135deg,rgba(0,20,30,.55),rgba(0,0,0,.25));backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+  .panel h4{font-family:var(--disp);font-size:10px;letter-spacing:.3em;opacity:.7;margin-bottom:4px;font-weight:500}
+  .panel .row{display:flex;justify-content:space-between;gap:18px}
+  .panel .row b{font-weight:400;color:#fff;text-shadow:0 0 8px var(--c-glow)}
+  #status{top:96px;left:22px;min-width:210px}
+  #guide{top:96px;right:22px;min-width:230px}
+  #guide .g{display:flex;gap:10px;align-items:center;opacity:.45;transition:opacity .2s,transform .2s}
+  #guide .g.on{opacity:1;transform:translateX(-4px);color:#fff;text-shadow:0 0 10px var(--c)}
+  #guide .g i{font-style:normal;width:22px;text-align:center}
+
+  .bar{height:4px;background:var(--c-dim);margin-top:6px;overflow:hidden}
+  .bar > div{height:100%;width:0;background:var(--c);box-shadow:0 0 10px var(--c);transition:width .08s linear}
+
+  #gestureBig{position:absolute;bottom:92px;left:50%;transform:translateX(-50%);font-family:var(--disp);font-size:clamp(14px,2vw,20px);letter-spacing:.45em;text-shadow:0 0 14px var(--c-glow);opacity:.9;white-space:nowrap}
+  #gestureBig::before{content:"[ ";opacity:.5}#gestureBig::after{content:" ]";opacity:.5}
+
+  /* prévia da câmera */
+  #camWrap{position:absolute;left:22px;bottom:22px;width:220px;aspect-ratio:4/3;border:1px solid var(--c-dim);overflow:hidden;background:#000;display:none;box-shadow:0 0 20px rgba(0,0,0,.6)}
+  #camWrap.on{display:block}
+  #preview{width:100%;height:100%;display:block}
+  #camWrap .lbl{position:absolute;top:6px;left:8px;font-size:10px;letter-spacing:.2em;color:#fff;text-shadow:0 0 4px #000}
+  #camWrap .rec{position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#ff3b5c;box-shadow:0 0 8px #ff3b5c;animation:blink 1.2s infinite}
+  @keyframes blink{50%{opacity:.2}}
+
+  .credit{position:absolute;right:26px;bottom:24px;text-align:right;font-size:11px;letter-spacing:.2em;opacity:.75}
+  .credit b{font-family:var(--disp);font-weight:700;color:#fff;letter-spacing:.25em;text-shadow:0 0 10px var(--c-glow)}
+
+  .btns{position:absolute;right:22px;bottom:70px;display:flex;gap:8px;pointer-events:auto}
+  .btn{font-family:var(--mono);font-size:11px;letter-spacing:.15em;color:var(--c);background:rgba(0,0,0,.45);border:1px solid var(--c-dim);padding:7px 10px;cursor:pointer;transition:all .2s}
+  .btn:hover{border-color:var(--c);box-shadow:0 0 12px var(--c-glow);color:#fff}
+
+  /* retículas das mãos */
+  .reticle{position:fixed;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:6;pointer-events:none;border:1.5px solid var(--c);border-radius:50%;box-shadow:0 0 12px var(--c-glow),inset 0 0 8px var(--c-glow);opacity:0;transition:width .15s,height .15s,margin .15s,opacity .2s,background .15s}
+  .reticle::before,.reticle::after{content:"";position:absolute;background:var(--c);left:50%;top:50%}
+  .reticle::before{width:2px;height:10px;transform:translate(-50%,-50%)}
+  .reticle::after{width:10px;height:2px;transform:translate(-50%,-50%)}
+  .reticle.on{opacity:1}
+  .reticle.pinch{width:24px;height:24px;margin:-12px 0 0 -12px;background:var(--c-dim)}
+
+  /* tela inicial */
+  #intro{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(2,10,20,.82),rgba(0,0,0,.96));transition:opacity .6s}
+  #intro.hide{opacity:0;pointer-events:none}
+  .card{max-width:520px;width:calc(100% - 40px);text-align:center;padding:34px 28px;border:1px solid var(--c-dim);background:rgba(0,12,20,.6);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,22px 100%,0 calc(100% - 22px))}
+  .card h1{font-family:var(--disp);font-weight:900;font-size:clamp(34px,7vw,56px);letter-spacing:.35em;padding-left:.35em;text-shadow:0 0 22px var(--c-glow)}
+  .card p{font-size:13px;line-height:1.7;opacity:.8;margin:14px 0 22px;letter-spacing:.05em}
+  .card .cta{display:block;width:100%;font-family:var(--disp);font-weight:700;font-size:14px;letter-spacing:.3em;padding:15px;color:#001018;background:var(--c);border:none;cursor:pointer;box-shadow:0 0 24px var(--c-glow);transition:transform .15s,box-shadow .15s}
+  .card .cta:hover{transform:translateY(-1px);box-shadow:0 0 36px var(--c)}
+  .card .cta:disabled{opacity:.6;cursor:wait}
+  .card .alt{margin-top:12px;background:none;border:1px solid var(--c-dim);color:var(--c);font-family:var(--mono);font-size:12px;letter-spacing:.2em;padding:10px;width:100%;cursor:pointer}
+  .card .msg{min-height:20px;margin-top:14px;font-size:12px;letter-spacing:.1em;color:#fff}
+  .card .msg.err{color:#ff6b81}
+  .card .by{margin-top:18px;font-size:11px;letter-spacing:.25em;opacity:.6}
+  .card .by b{color:#fff;font-family:var(--disp)}
+  .card ul{list-style:none;text-align:left;font-size:12px;line-height:2;opacity:.85;margin:0 auto 20px;display:inline-block}
+
+  /* flash da onda de choque */
+  #flash{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle at center,var(--c-glow),transparent 60%);opacity:0}
+
+  @media (max-width:760px){
+    #status{top:84px;left:12px;min-width:0;font-size:10px;padding:8px 10px}
+    #guide{display:none}
+    #camWrap{width:120px;left:12px;bottom:12px}
+    .credit{right:14px;bottom:14px;font-size:9px}
+    .btns{right:12px;bottom:52px}
+    .subtitle{display:none}
+    .corner{width:28px;height:28px}
+    #gestureBig{bottom:110px}
+  }
+</style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div class="fx grid"></div>
+<div class="fx scan"></div>
+<div class="fx vignette"></div>
+<div id="flash"></div>
+
+<div class="hud">
+  <div class="corner tl"></div><div class="corner tr"></div>
+  <div class="corner bl"></div><div class="corner br"></div>
+
+  <div class="title"><span>VISION</span></div>
+  <div class="subtitle">SISTEMA DE INTERFACE POR GESTOS</div>
+
+  <div class="panel" id="status">
+    <h4>// TELEMETRIA</h4>
+    <div class="row">SISTEMA <b id="sSys">AGUARDANDO</b></div>
+    <div class="row">MODO <b id="sMode">—</b></div>
+    <div class="row">MÃOS <b id="sHands">0</b></div>
+    <div class="row">ESCALA <b id="sScale">1.00x</b></div>
+    <div class="row">ROTAÇÃO <b id="sRot">0°</b></div>
+    <div class="row">FPS <b id="sFps">0</b></div>
+    <div class="row">ENERGIA <b id="sCharge">0%</b></div>
+    <div class="bar"><div id="chargeBar"></div></div>
+  </div>
+
+  <div class="panel" id="guide">
+    <h4>// COMANDOS</h4>
+    <div class="g" data-g="GRAB"><i>🤏</i> PINÇA + ARRASTAR · GIRAR</div>
+    <div class="g" data-g="ZOOM"><i>🤏🤏</i> DUAS PINÇAS · ZOOM</div>
+    <div class="g" data-g="SCAN"><i>🖐</i> MÃO ABERTA · ESCANEAR</div>
+    <div class="g" data-g="CHARGE"><i>✊</i> PUNHO · CARREGAR / SOLTAR</div>
+    <div class="g" data-g="THEME"><i>✌</i> PAZ · TROCAR COR</div>
+    <div class="g" data-g="POINT"><i>☝</i> APONTAR · MIRA</div>
+  </div>
+
+  <div id="gestureBig">STANDBY</div>
+
+  <div id="camWrap"><canvas id="preview" width="320" height="240"></canvas><div class="lbl">CAM · TRACKING</div><div class="rec"></div></div>
+
+  <div class="btns">
+    <button class="btn" id="btnSound">SOM: ON</button>
+    <button class="btn" id="btnCam">CÂMERA: ON</button>
+    <button class="btn" id="btnReset">RESET</button>
+  </div>
+
+  <div class="credit">DESENVOLVIDO POR<br><b>MR. ROBOT</b></div>
+</div>
+
+<div class="reticle" id="ret0"></div>
+<div class="reticle" id="ret1"></div>
+
+<div id="intro">
+  <div class="card">
+    <h1>VISION</h1>
+    <p>Controle uma esfera holográfica 3D só com as mãos. A câmera é processada <b>100% no seu aparelho</b>, e nenhuma imagem sai daqui.</p>
+    <ul>
+      <li>🤏 Pinça + arrastar → girar</li>
+      <li>🤏🤏 Duas pinças → zoom (afaste/aproxime)</li>
+      <li>✊ Punho → carregar energia · abra → explosão</li>
+      <li>✌ Paz → trocar a cor do sistema</li>
+    </ul>
+    <button class="cta" id="btnStart">ATIVAR CÂMERA</button>
+    <button class="alt" id="btnMouse">MODO MOUSE / TOQUE</button>
+    <div class="msg" id="introMsg"></div>
+    <div class="by">DESENVOLVIDO POR <b>MR. ROBOT</b></div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ================= CONFIG ================= */
+const MP_VERSION = '0.10.14';
+const MP_URL   = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/vision_bundle.mjs`;
+const MP_WASM  = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
+const MP_MODEL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+const THEMES = [
+  { name:'CIANO',   hex:0x22d3ff, css:'#22d3ff', rgb:'34,211,255' },
+  { name:'ROXO',    hex:0xb36bff, css:'#b36bff', rgb:'179,107,255' },
+  { name:'VERMELHO',hex:0xff3b5c, css:'#ff3b5c', rgb:'255,59,92' },
+  { name:'VERDE',   hex:0x39ff88, css:'#39ff88', rgb:'57,255,136' },
+  { name:'OURO',    hex:0xffc23d, css:'#ffc23d', rgb:'255,194,61' },
+];
+
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+
+/* ================= THREE: CENA ================= */
+const canvas = $('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.setClearColor(0x02060d, 1);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x02060d, 0.045);
+const camera = new THREE.PerspectiveCamera(50, innerWidth/innerHeight, 0.1, 100);
+camera.position.set(0, 0, 7.5);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 1.25, 0.55, 0.0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const themed = [];  // materiais que trocam de cor
+const mat = {
+  line: (o=0.9) => { const m = new THREE.LineBasicMaterial({ color:THEMES[0].hex, transparent:true, opacity:o, blending:THREE.AdditiveBlending, depthWrite:false }); themed.push(m); return m; },
+  dash: (o=0.8, d=0.12, g=0.08) => { const m = new THREE.LineDashedMaterial({ color:THEMES[0].hex, transparent:true, opacity:o, dashSize:d, gapSize:g, blending:THREE.AdditiveBlending, depthWrite:false }); themed.push(m); return m; },
+};
+
+function radialTexture(inner='rgba(255,255,255,1)', mid='rgba(255,255,255,.35)'){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  const grd = g.createRadialGradient(64,64,0,64,64,64);
+  grd.addColorStop(0, inner); grd.addColorStop(0.25, mid); grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd; g.fillRect(0,0,128,128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const glowTex = radialTexture();
+const dotTex  = radialTexture('rgba(255,255,255,1)','rgba(255,255,255,.6)');
+
+function circlePoints(r, seg=128, arc=Math.PI*2, start=0){
+  const pts = [];
+  for (let i=0;i<=seg;i++){ const a = start + arc*i/seg; pts.push(new THREE.Vector3(Math.cos(a)*r, Math.sin(a)*r, 0)); }
+  return pts;
+}
+function ring(r, material, seg=160, arc=Math.PI*2, start=0){
+  const geo = new THREE.BufferGeometry().setFromPoints(circlePoints(r, seg, arc, start));
+  const l = new THREE.Line(geo, material);
+  if (material.isLineDashedMaterial) l.computeLineDistances();
+  return l;
+}
+function ticks(r, count, len, material, every=0, longLen=0){
+  const pts = [];
+  for (let i=0;i<count;i++){
+    const a = i/count*Math.PI*2, L = (every && i%every===0) ? longLen : len;
+    pts.push(new THREE.Vector3(Math.cos(a)*r, Math.sin(a)*r, 0), new THREE.Vector3(Math.cos(a)*(r+L), Math.sin(a)*(r+L), 0));
+  }
+  return new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), material);
+}
+
+/* --- grupo principal (é ele que os gestos controlam) --- */
+const vision = new THREE.Group();
+scene.add(vision);
+
+// núcleo geodésico
+const coreWire = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(1.0, 2)), mat.line(0.55));
+vision.add(coreWire);
+const coreWire2 = new THREE.LineSegments(new THREE.WireframeGeometry(new THREE.IcosahedronGeometry(0.62, 1)), mat.line(0.7));
+vision.add(coreWire2);
+
+// cubo central (o "chip" do meio)
+const cubeMat = new THREE.MeshBasicMaterial({ color:THEMES[0].hex, transparent:true, opacity:0.9 }); themed.push(cubeMat);
+const cube = new THREE.Mesh(new THREE.BoxGeometry(0.28,0.28,0.28), cubeMat);
+vision.add(cube);
+const cubeEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.42,0.42,0.42)), mat.line(1));
+vision.add(cubeEdges);
+
+// brilho central
+const glowMat = new THREE.SpriteMaterial({ map:glowTex, color:THEMES[0].hex, transparent:true, opacity:0.85, blending:THREE.AdditiveBlending, depthWrite:false }); themed.push(glowMat);
+const glow = new THREE.Sprite(glowMat); glow.scale.set(2.6,2.6,1);
+vision.add(glow);
+
+// globo: latitudes e longitudes
+const globe = new THREE.Group();
+const globeMat = mat.line(0.35);
+for (let i=1;i<8;i++){
+  const lat = -Math.PI/2 + i*Math.PI/8, r = Math.cos(lat)*1.3;
+  const l = ring(r, globeMat, 96); l.rotation.x = Math.PI/2; l.position.y = Math.sin(lat)*1.3; globe.add(l);
+}
+for (let i=0;i<8;i++){ const l = ring(1.3, globeMat, 96); l.rotation.y = i*Math.PI/8; globe.add(l); }
+vision.add(globe);
+
+// anéis HUD (cada um com velocidade e inclinação própria)
+const rings = [];
+function addRing(obj, speed, tiltX=0, tiltY=0){
+  const g = new THREE.Group(); g.add(obj); g.rotation.x = tiltX; g.rotation.y = tiltY;
+  g.userData.speed = speed; vision.add(g); rings.push(g); return g;
+}
+addRing(ring(1.62, mat.line(0.9)), 0.25);
+addRing(ticks(1.66, 120, 0.05, mat.line(0.8), 10, 0.14), -0.12);
+addRing(ring(1.9, mat.dash(0.9, 0.18, 0.1)), 0.4);
+{ // arcos segmentados
+  const g = new THREE.Group(); const m = mat.line(1);
+  for (let i=0;i<3;i++) g.add(ring(2.12, m, 48, Math.PI*0.45, i*Math.PI*2/3));
+  addRing(g, -0.55);
+}
+addRing(ticks(2.3, 72, 0.08, mat.line(0.55)), 0.18);
+addRing(ring(2.45, mat.dash(0.5, 0.04, 0.06)), -0.3);
+addRing(ring(1.45, mat.line(0.6)), 0.9, Math.PI/2.3, 0.3);
+addRing(ring(1.55, mat.dash(0.7, 0.1, 0.07)), -0.7, Math.PI/1.7, -0.5);
+addRing(ring(2.0, mat.line(0.35)), 0.35, Math.PI/2, 0);
+
+// pontos orbitando
+const orbiters = [];
+const orbMat = new THREE.SpriteMaterial({ map:dotTex, color:THEMES[0].hex, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false }); themed.push(orbMat);
+for (let i=0;i<6;i++){
+  const s = new THREE.Sprite(orbMat); s.scale.set(0.16,0.16,1);
+  s.userData = { r: 1.62 + (i%3)*0.28, speed: 0.6 + i*0.17, phase: i*1.1, tilt: (i-2.5)*0.35 };
+  vision.add(s); orbiters.push(s);
+}
+
+// campo de partículas (fora do grupo, gira devagar)
+const PCOUNT = innerWidth < 760 ? 900 : 1800;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(PCOUNT*3), pVel = new Float32Array(PCOUNT*3), pHome = new Float32Array(PCOUNT*3);
+for (let i=0;i<PCOUNT;i++){
+  const r = 2.8 + Math.pow(Math.random(),0.7)*7, th = Math.random()*Math.PI*2, ph = Math.acos(2*Math.random()-1);
+  pHome[i*3] = pPos[i*3] = r*Math.sin(ph)*Math.cos(th);
+  pHome[i*3+1] = pPos[i*3+1] = r*Math.sin(ph)*Math.sin(th);
+  pHome[i*3+2] = pPos[i*3+2] = r*Math.cos(ph);
+}
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+const pMat = new THREE.PointsMaterial({ map:dotTex, color:THEMES[0].hex, size:0.05, sizeAttenuation:true, transparent:true, opacity:0.75, blending:THREE.AdditiveBlending, depthWrite:false }); themed.push(pMat);
+const particles = new THREE.Points(pGeo, pMat);
+scene.add(particles);
+
+// ondas de choque
+const shockwaves = [];
+function spawnShock(power){
+  const m = new THREE.MeshBasicMaterial({ color:THEMES[state.theme].hex, transparent:true, opacity:0.9, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, depthWrite:false });
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.0, 96), m);
+  mesh.lookAt(camera.position);
+  mesh.userData = { life:0, max: 1.1 + power*0.6, power };
+  scene.add(mesh); shockwaves.push(mesh);
+}
+
+/* ================= ESTADO ================= */
+const state = {
+  theme: 0,
+  mode: 'MOUSE',
+  scale: 1, targetScale: 1,
+  rotVel: new THREE.Vector2(0, 0),
+  tilt: new THREE.Vector2(0, 0), targetTilt: new THREE.Vector2(0, 0),
+  charge: 0, wasCharging: false,
+  spinBoost: 0,
+  shake: 0,
+  gesture: 'STANDBY',
+  hands: 0,
+  sound: true,
+  camOn: false,
+};
+
+function setTheme(i){
+  state.theme = (i + THEMES.length) % THEMES.length;
+  const t = THEMES[state.theme];
+  themed.forEach(m => m.color.setHex(t.hex));
+  const root = document.documentElement.style;
+  root.setProperty('--c', t.css);
+  root.setProperty('--c-dim', `rgba(${t.rgb},.25)`);
+  root.setProperty('--c-glow', `rgba(${t.rgb},.55)`);
+}
+
+/* ================= SOM (WebAudio, sem arquivos) ================= */
+let actx = null;
+function beep(freq=880, dur=0.08, type='sine', vol=0.05){
+  if (!state.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + dur);
+  }catch(e){}
+}
+function boom(power){
+  if (!state.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(220, actx.currentTime);
+    o.frequency.exponentialRampToValueAtTime(40, actx.currentTime + 0.5);
+    g.gain.setValueAtTime(0.08 + power*0.06, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.6);
+    o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.6);
+  }catch(e){}
+}
+
+/* ================= AÇÕES ================= */
+function burst(power){
+  spawnShock(power);
+  if (power > 0.6) setTimeout(() => spawnShock(power*0.6), 140);
+  state.spinBoost = 3 + power*6;
+  state.shake = 0.15 + power*0.25;
+  for (let i=0;i<PCOUNT;i++){
+    const x=pPos[i*3], y=pPos[i*3+1], z=pPos[i*3+2], d=Math.hypot(x,y,z)||1, f=(0.05+power*0.25)*(1+Math.random());
+    pVel[i*3]+=x/d*f; pVel[i*3+1]+=y/d*f; pVel[i*3+2]+=z/d*f;
+  }
+  const fl = $('flash'); fl.style.transition='none'; fl.style.opacity = String(0.4 + power*0.5);
+  requestAnimationFrame(() => { fl.style.transition='opacity .7s'; fl.style.opacity='0'; });
+  boom(power);
+}
+function resetView(){
+  state.targetScale = 1; state.rotVel.set(0,0);
+  vision.rotation.set(0,0,0); state.charge = 0;
+  beep(660,0.1,'triangle');
+}
+
+/* ================= MEDIAPIPE: MÃOS ================= */
+let landmarker = null, video = null, lastVideoTime = -1;
+const pinchState = [false, false];
+let zoomStart = null, zoomBase = 1, lastGrab = null, lastThemeAt = 0;
+
+async function startCamera(){
+  const msg = $('introMsg'), btn = $('btnStart');
+  btn.disabled = true; msg.className = 'msg';
+  try{
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('Seu navegador não permite acesso à câmera (use HTTPS e Chrome/Safari atualizado).');
+    msg.textContent = 'Carregando IA de rastreamento das mãos...';
+    const { FilesetResolver, HandLandmarker } = await import(MP_URL);
+    const fileset = await FilesetResolver.forVisionTasks(MP_WASM);
+    const opts = (delegate) => ({ baseOptions:{ modelAssetPath:MP_MODEL, delegate }, runningMode:'VIDEO', numHands:2,
+      minHandDetectionConfidence:0.6, minHandPresenceConfidence:0.5, minTrackingConfidence:0.5 });
+    try { landmarker = await HandLandmarker.createFromOptions(fileset, opts('GPU')); }
+    catch(e){ landmarker = await HandLandmarker.createFromOptions(fileset, opts('CPU')); }
+
+    msg.textContent = 'Pedindo permissão da câmera...';
+    video = document.createElement('video');
+    video.setAttribute('playsinline',''); video.muted = true; video.autoplay = true;
+    const stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'user', width:{ideal:640}, height:{ideal:480} }, audio:false });
+    video.srcObject = stream;
+    await video.play();
+
+    state.mode = 'GESTOS'; state.camOn = true;
+    $('camWrap').classList.add('on');
+    $('sSys').textContent = 'ONLINE';
+    $('intro').classList.add('hide');
+    beep(520,0.08); setTimeout(()=>beep(780,0.08),90); setTimeout(()=>beep(1040,0.12),180);
+  }catch(err){
+    console.error(err);
+    btn.disabled = false;
+    msg.className = 'msg err';
+    msg.textContent = (err && err.name === 'NotAllowedError')
+      ? 'Permissão da câmera negada. Libere nas configurações do navegador ou use o modo mouse.'
+      : (err.message || 'Falha ao iniciar a câmera.');
+  }
+}
+
+function stopCamera(){
+  if (video?.srcObject) video.srcObject.getTracks().forEach(t => t.stop());
+  state.camOn = false; state.mode = 'MOUSE';
+  $('camWrap').classList.remove('on');
+  $('sSys').textContent = 'MOUSE';
+  $('ret0').classList.remove('on'); $('ret1').classList.remove('on');
+}
+
+function analyzeHand(lm, idx){
+  const P = i => ({ x: 1 - lm[i].x, y: lm[i].y });     // espelhado (efeito espelho)
+  const d = (a,b) => Math.hypot(a.x-b.x, a.y-b.y);
+  const wrist = P(0), size = d(wrist, P(9)) || 1e-4;
+  const ext = (tip, pip) => d(P(tip), wrist) > d(P(pip), wrist) * 1.12;
+  const index = ext(8,6), middle = ext(12,10), ring = ext(16,14), pinky = ext(20,18);
+  const pinchD = d(P(4), P(8)) / size;
+  // histerese: entra < 0.32, sai > 0.45 (evita "piscar")
+  pinchState[idx] = pinchState[idx] ? pinchD < 0.45 : pinchD < 0.32;
+  const pinch = pinchState[idx];
+  const fist = !index && !middle && !ring && !pinky && !pinch;
+  const victory = index && middle && !ring && !pinky && !pinch;
+  const point = index && !middle && !ring && !pinky && !pinch;
+  const open = index && middle && ring && pinky && !pinch;
+  const t4 = P(4), t8 = P(8);
+  return { pinch, fist, victory, point, open, pinchPt:{ x:(t4.x+t8.x)/2, y:(t4.y+t8.y)/2 }, palm:P(9), tip:t8 };
+}
+
+function processHands(result, dt){
+  const lms = result?.landmarks || [];
+  state.hands = lms.length;
+  const hands = lms.slice(0,2).map((lm,i) => analyzeHand(lm, i));
+  for (let i=lms.length;i<2;i++) pinchState[i] = false;
+
+  // retículas na tela
+  [0,1].forEach(i => {
+    const r = $('ret'+i), h = hands[i];
+    if (!h){ r.classList.remove('on'); return; }
+    const p = h.pinch ? h.pinchPt : h.tip;
+    r.style.transform = `translate(${p.x*innerWidth}px, ${p.y*innerHeight}px)`;
+    r.classList.add('on'); r.classList.toggle('pinch', h.pinch);
+  });
+
+  let g = hands.length ? 'MÃO DETECTADA' : 'STANDBY';
+
+  // 1) duas pinças → zoom
+  if (hands.length === 2 && hands[0].pinch && hands[1].pinch){
+    g = 'ZOOM';
+    const dd = Math.hypot(hands[0].pinchPt.x - hands[1].pinchPt.x, hands[0].pinchPt.y - hands[1].pinchPt.y);
+    if (zoomStart === null){ zoomStart = Math.max(dd, 0.02); zoomBase = state.targetScale; beep(900,0.05); }
+    state.targetScale = clamp(zoomBase * dd / zoomStart, 0.35, 3.2);
+    lastGrab = null;
+  } else {
+    zoomStart = null;
+    const h = hands.find(x => x.pinch) || hands[0];
+    if (h){
+      if (h.pinch){
+        // 2) pinça + arrastar → girar
+        g = 'GRAB';
+        if (lastGrab){
+          const dx = (h.pinchPt.x - lastGrab.x) * 7, dy = (h.pinchPt.y - lastGrab.y) * 7;
+          vision.rotation.y += dx; vision.rotation.x += dy;
+          state.rotVel.x = lerp(state.rotVel.x, dx/Math.max(dt,1e-3), 0.5);
+          state.rotVel.y = lerp(state.rotVel.y, dy/Math.max(dt,1e-3), 0.5);
+        } else beep(1200,0.04,'square',0.03);
+        lastGrab = { ...h.pinchPt };
+      } else {
+        lastGrab = null;
+        if (h.fist){ g = 'CHARGE'; }
+        else if (h.victory){
+          g = 'THEME';
+          const now = performance.now();
+          if (now - lastThemeAt > 1300){ lastThemeAt = now; setTheme(state.theme + 1); beep(700,0.07,'triangle'); setTimeout(()=>beep(1050,0.09,'triangle'),80); }
+        }
+        else if (h.point){ g = 'POINT'; state.targetTilt.set((h.tip.y-0.5)*0.9, (h.tip.x-0.5)*1.2); }
+        else if (h.open){ g = 'SCAN'; state.targetTilt.set((h.palm.y-0.5)*0.9, (h.palm.x-0.5)*1.2); }
+      }
+    } else lastGrab = null;
+  }
+  if (g !== 'SCAN' && g !== 'POINT') state.targetTilt.multiplyScalar(0.96);
+
+  // punho: carrega; abriu → explode
+  if (g === 'CHARGE'){
+    state.charge = Math.min(1, state.charge + dt*0.7);
+    state.wasCharging = true;
+  } else {
+    if (state.wasCharging && state.charge > 0.12) burst(state.charge);
+    if (state.wasCharging) state.charge = 0;
+    state.wasCharging = false;
+  }
+  setGesture(g);
+}
+
+const GESTURE_LABEL = { GRAB:'GIRANDO', ZOOM:'ZOOM', SCAN:'ESCANEANDO', CHARGE:'CARREGANDO ENERGIA', THEME:'TROCANDO COR', POINT:'MIRA ATIVA', STANDBY:'STANDBY', 'MÃO DETECTADA':'MÃO DETECTADA', MOUSE:'MODO MOUSE' };
+function setGesture(g){
+  if (g === state.gesture) return;
+  state.gesture = g;
+  $('gestureBig').textContent = GESTURE_LABEL[g] || g;
+  document.querySelectorAll('#guide .g').forEach(el => el.classList.toggle('on', el.dataset.g === g));
+}
+
+/* prévia da câmera com o esqueleto da mão */
+const pctx = $('preview').getContext('2d');
+const CONN = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawPreview(result){
+  const W = 320, H = 240;
+  pctx.save(); pctx.translate(W,0); pctx.scale(-1,1);
+  pctx.drawImage(video, 0, 0, W, H);
+  pctx.restore();
+  pctx.fillStyle = 'rgba(0,10,20,.35)'; pctx.fillRect(0,0,W,H);
+  const col = THEMES[state.theme].css;
+  (result?.landmarks || []).forEach(lm => {
+    pctx.strokeStyle = col; pctx.lineWidth = 2; pctx.shadowColor = col; pctx.shadowBlur = 8;
+    pctx.beginPath();
+    CONN.forEach(([a,b]) => { pctx.moveTo((1-lm[a].x)*W, lm[a].y*H); pctx.lineTo((1-lm[b].x)*W, lm[b].y*H); });
+    pctx.stroke();
+    pctx.fillStyle = '#fff';
+    lm.forEach(p => { pctx.beginPath(); pctx.arc((1-p.x)*W, p.y*H, 2.2, 0, Math.PI*2); pctx.fill(); });
+    pctx.shadowBlur = 0;
+  });
+}
+
+/* ================= MOUSE / TOQUE (alternativa) ================= */
+let drag = null, pinchDist0 = null, pinchScale0 = 1, downAt = 0;
+canvas.addEventListener('pointerdown', e => { drag = { x:e.clientX, y:e.clientY }; downAt = performance.now(); if (!state.camOn) setGesture('GRAB'); });
+addEventListener('pointerup', e => {
+  if (drag && !state.camOn){
+    const moved = Math.hypot(e.clientX-drag.x, e.clientY-drag.y);
+    if (moved < 6 && performance.now()-downAt < 250) burst(0.6);
+    setGesture('MOUSE');
+  }
+  drag = null;
+});
+addEventListener('pointermove', e => {
+  if (!drag || state.camOn) return;
+  const dx = (e.clientX - drag.x)/innerWidth*5, dy = (e.clientY - drag.y)/innerHeight*5;
+  vision.rotation.y += dx; vision.rotation.x += dy;
+  state.rotVel.set(dx*30, dy*30);
+  drag = { x:e.clientX, y:e.clientY };
+});
+canvas.addEventListener('wheel', e => { e.preventDefault(); state.targetScale = clamp(state.targetScale * (e.deltaY < 0 ? 1.08 : 0.92), 0.35, 3.2); }, { passive:false });
+canvas.addEventListener('touchmove', e => {
+  if (e.touches.length === 2 && !state.camOn){
+    const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    if (pinchDist0 === null){ pinchDist0 = d; pinchScale0 = state.targetScale; }
+    state.targetScale = clamp(pinchScale0 * d / pinchDist0, 0.35, 3.2);
+  }
+}, { passive:true });
+canvas.addEventListener('touchend', () => { pinchDist0 = null; });
+addEventListener('keydown', e => {
+  if (e.key === ' ') burst(0.8);
+  if (e.key.toLowerCase() === 'c') setTheme(state.theme + 1);
+  if (e.key.toLowerCase() === 'r') resetView();
+});
+
+/* ================= BOTÕES ================= */
+$('btnStart').onclick = startCamera;
+$('btnMouse').onclick = () => { $('intro').classList.add('hide'); $('sSys').textContent = 'MOUSE'; setGesture('MOUSE'); beep(600,0.08); };
+$('btnSound').onclick = () => { state.sound = !state.sound; $('btnSound').textContent = 'SOM: ' + (state.sound ? 'ON' : 'OFF'); };
+$('btnCam').onclick = () => {
+  if (state.camOn){ stopCamera(); $('btnCam').textContent = 'CÂMERA: OFF'; setGesture('MOUSE'); }
+  else { $('intro').classList.remove('hide'); $('btnCam').textContent = 'CÂMERA: ON'; }
+};
+$('btnReset').onclick = resetView;
+
+/* ================= LOOP ================= */
+const clock = new THREE.Clock();
+let fpsAcc = 0, fpsFrames = 0, lastResult = null;
+
+function loop(){
+  requestAnimationFrame(loop);
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  // rastreamento
+  if (state.camOn && landmarker && video && video.readyState >= 2 && video.currentTime !== lastVideoTime){
+    lastVideoTime = video.currentTime;
+    try { lastResult = landmarker.detectForVideo(video, performance.now()); } catch(e){ lastResult = null; }
+    processHands(lastResult, dt);
+    drawPreview(lastResult);
+  }
+
+  // inércia da rotação + giro automático
+  const grabbing = state.gesture === 'GRAB';
+  if (!grabbing && !drag){
+    vision.rotation.y += (state.rotVel.x + 0.12) * dt;
+    vision.rotation.x += state.rotVel.y * dt;
+    state.rotVel.multiplyScalar(Math.exp(-2.5*dt));
+  }
+  vision.rotation.x = clamp(vision.rotation.x, -1.4, 1.4);
+
+  // inclinação (mão aberta / apontar)
+  state.tilt.lerp(state.targetTilt, 1 - Math.exp(-5*dt));
+  scene.rotation.x = state.tilt.x; scene.rotation.y = state.tilt.y;
+
+  // escala suave
+  state.scale = lerp(state.scale, state.targetScale, 1 - Math.exp(-8*dt));
+  const pulse = 1 + Math.sin(t*2.2)*0.012 + state.charge*0.08*Math.sin(t*40);
+  vision.scale.setScalar(state.scale * pulse);
+
+  // animação interna
+  state.spinBoost *= Math.exp(-1.8*dt);
+  const boost = 1 + state.spinBoost + state.charge*4;
+  rings.forEach(r => { r.children[0].rotation.z += r.userData.speed * dt * boost; });
+  coreWire.rotation.y += 0.2*dt*boost; coreWire.rotation.x += 0.07*dt*boost;
+  coreWire2.rotation.y -= 0.35*dt*boost; coreWire2.rotation.z += 0.15*dt*boost;
+  cube.rotation.x += 0.8*dt*boost; cube.rotation.y += 1.1*dt*boost;
+  cubeEdges.rotation.x -= 0.5*dt*boost; cubeEdges.rotation.y -= 0.7*dt*boost;
+  globe.rotation.y += 0.1*dt*boost;
+  orbiters.forEach(o => {
+    const u = o.userData, a = t*u.speed*boost*0.6 + u.phase;
+    o.position.set(Math.cos(a)*u.r, Math.sin(a)*u.r*Math.cos(u.tilt), Math.sin(a)*u.r*Math.sin(u.tilt));
+  });
+  glow.scale.setScalar(2.4 + Math.sin(t*3)*0.12 + state.charge*2.2);
+  glowMat.opacity = 0.7 + state.charge*0.3;
+  bloom.strength = 1.15 + state.charge*1.4 + Math.min(state.spinBoost*0.12, 0.8);
+
+  // partículas
+  particles.rotation.y += 0.02*dt; particles.rotation.x += 0.006*dt;
+  for (let i=0;i<PCOUNT*3;i++){
+    pPos[i] += pVel[i];
+    pVel[i] *= 0.92;
+    pPos[i] += (pHome[i] - pPos[i]) * 0.015;
+  }
+  pGeo.attributes.position.needsUpdate = true;
+
+  // ondas de choque
+  for (let i=shockwaves.length-1;i>=0;i--){
+    const s = shockwaves[i], u = s.userData;
+    u.life += dt;
+    const k = u.life / u.max;
+    s.scale.setScalar(1 + k*(5 + u.power*5));
+    s.material.opacity = Math.max(0, 0.9*(1-k));
+    if (k >= 1){ scene.remove(s); s.geometry.dispose(); s.material.dispose(); shockwaves.splice(i,1); }
+  }
+
+  // tremor de câmera
+  state.shake *= Math.exp(-4*dt);
+  camera.position.x = (Math.random()-0.5)*state.shake;
+  camera.position.y = (Math.random()-0.5)*state.shake;
+
+  composer.render();
+
+  // telemetria
+  fpsAcc += dt; fpsFrames++;
+  if (fpsAcc >= 0.5){
+    $('sFps').textContent = Math.round(fpsFrames/fpsAcc);
+    fpsAcc = 0; fpsFrames = 0;
+  }
+  $('sMode').textContent = state.mode;
+  $('sHands').textContent = state.hands;
+  $('sScale').textContent = state.scale.toFixed(2) + 'x';
+  $('sRot').textContent = (((vision.rotation.y*180/Math.PI)%360+360)%360).toFixed(0) + '°';
+  $('sCharge').textContent = Math.round(state.charge*100) + '%';
+  $('chargeBar').style.width = (state.charge*100) + '%';
+}
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
+
+setTheme(0);
+loop();
+console.log('%cVISION · Desenvolvido por Mr. Robot', 'color:#22d3ff;font-weight:bold;font-size:14px');
+</script>
+</body>
+</html>
